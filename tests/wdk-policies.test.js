@@ -72,6 +72,13 @@ describe('WdkPolicies', () => {
       .registerWallet('ton', WalletManagerMock, {})
   })
 
+  describe('constructor', () => {
+    test('should throw if the options bag has an unrecognized key', () => {
+      expect(() => new WdkPolicies({ unknownEngineOption: true })).toThrow(PolicyConfigurationError)
+      expect(() => new WdkPolicies({ unknownEngineOption: true })).toThrow('WDK options: Unrecognized key: "unknownEngineOption"')
+    })
+  })
+
   describe('attach', () => {
     const DENIED_SEND_MESSAGE = "Policy violation: 'sendTransaction' was denied because no policy rule explicitly allowed it."
 
@@ -156,19 +163,15 @@ describe('WdkPolicies', () => {
       expect(() => policies.register({ ...SMALL_SENDS, wallet: 'ton' })).toThrow("registerPolicy: no wallet registered with identifier 'ton'.")
     })
 
-    test('should reject unrecognized keys in policies, rules, register options and engine options', () => {
+    test.each([
+      ['policy', { ...SMALL_SENDS, wallet: undefined, wallets: ['ethereum'] }, undefined, "Policy 'small-sends': Unrecognized key: \"wallets\""],
+      ['rule', { ...SMALL_SENDS, rules: [{ ...SMALL_SENDS.rules[0], extraFlag: true }] }, undefined, "Rule 'up to 100' in policy 'small-sends': Unrecognized key: \"extraFlag\""],
+      ['options bag', SMALL_SENDS, { unknownOption: 1 }, 'registerPolicy options: Unrecognized key: "unknownOption"']
+    ])('should throw if the %s has an unrecognized key', (_, policy, options, message) => {
       const policies = new WdkPolicies().attach(wdk, 'ethereum')
 
-      expect(() => policies.register({ ...SMALL_SENDS, wallets: ['ethereum'] }))
-        .toThrow("Policy 'small-sends': Unrecognized key: \"wallets\"")
-      expect(() => policies.register({
-        ...SMALL_SENDS,
-        rules: [{ ...SMALL_SENDS.rules[0], extraFlag: true }]
-      })).toThrow("Rule 'up to 100' in policy 'small-sends': Unrecognized key: \"extraFlag\"")
-      expect(() => policies.register(SMALL_SENDS, { unknownOption: 1 }))
-        .toThrow('registerPolicy options: Unrecognized key: "unknownOption"')
-      expect(() => new WdkPolicies({ unknownEngineOption: true }))
-        .toThrow('WDK options: Unrecognized key: "unknownEngineOption"')
+      expect(() => policies.register(policy, options)).toThrow(PolicyConfigurationError)
+      expect(() => policies.register(policy, options)).toThrow(message)
     })
   })
 
