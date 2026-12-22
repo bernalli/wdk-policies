@@ -69,7 +69,7 @@ const result = await account.simulate.sendTransaction({ to: '0x…', value: 1n }
 | `wdk.dispose(blockchains)` cleared the policies too | `policies.dispose(blockchains)` |
 | `import { PolicyViolationError, PolicyConfigurationError, DEFAULT_POLICY_EXCLUSIONS, DENIAL_CODES } from '@tetherto/wdk'` | the same names from `@tetherto/wdk-policies` |
 
-Policies, rules, conditions, the evaluation context, simulation, denial codes and errors are unchanged.
+Policies, rules, conditions, the evaluation context, simulation, denial codes and errors are unchanged, except that unrecognized keys in policies, rules or option bags now throw `PolicyConfigurationError`.
 
 ## Policies
 

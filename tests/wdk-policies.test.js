@@ -155,6 +155,21 @@ describe('WdkPolicies', () => {
       expect(() => policies.register({ ...SMALL_SENDS, wallet: 'ton' })).toThrow(PolicyConfigurationError)
       expect(() => policies.register({ ...SMALL_SENDS, wallet: 'ton' })).toThrow("registerPolicy: no wallet registered with identifier 'ton'.")
     })
+
+    test('should reject unrecognized keys in policies, rules, register options and engine options', () => {
+      const policies = new WdkPolicies().attach(wdk, 'ethereum')
+
+      expect(() => policies.register({ ...SMALL_SENDS, wallets: ['ethereum'] }))
+        .toThrow("Policy 'small-sends': Unrecognized key: \"wallets\"")
+      expect(() => policies.register({
+        ...SMALL_SENDS,
+        rules: [{ ...SMALL_SENDS.rules[0], extraFlag: true }]
+      })).toThrow("Rule 'up to 100' in policy 'small-sends': Unrecognized key: \"extraFlag\"")
+      expect(() => policies.register(SMALL_SENDS, { unknownOption: 1 }))
+        .toThrow('registerPolicy options: Unrecognized key: "unknownOption"')
+      expect(() => new WdkPolicies({ unknownEngineOption: true }))
+        .toThrow('WDK options: Unrecognized key: "unknownEngineOption"')
+    })
   })
 
   describe('getExclusions', () => {
