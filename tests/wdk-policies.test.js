@@ -149,6 +149,8 @@ describe('WdkPolicies', () => {
   })
 
   describe('register', () => {
+    const DENIED_SEND_MESSAGE = "Policy violation: 'sendTransaction' was denied because no policy rule explicitly allowed it."
+
     test('should throw if a policy binds to a wallet that was never attached', () => {
       const policies = new WdkPolicies().attach(wdk, 'ethereum')
 
@@ -167,8 +169,15 @@ describe('WdkPolicies', () => {
       const ethAccount = await wdk.getAccount('ethereum', 0)
       const tonAccount = await wdk.getAccount('ton', 0)
 
-      await expect(ethAccount.sendTransaction({ to: RECIPIENT, value: 500n })).rejects.toThrow(PolicyViolationError)
-      await expect(tonAccount.sendTransaction({ to: RECIPIENT, value: 500n })).rejects.toThrow(PolicyViolationError)
+      const ethPromise = ethAccount.sendTransaction({ to: RECIPIENT, value: 500n })
+      await expect(ethPromise).rejects.toBeInstanceOf(PolicyViolationError)
+      await expect(ethPromise).rejects.toThrow(DENIED_SEND_MESSAGE)
+
+      const tonPromise = tonAccount.sendTransaction({ to: RECIPIENT, value: 500n })
+      await expect(tonPromise).rejects.toBeInstanceOf(PolicyViolationError)
+      await expect(tonPromise).rejects.toThrow(DENIED_SEND_MESSAGE)
+
+      expect(sendTransactionMock).not.toHaveBeenCalled()
     })
 
     test('should keep a global project policy and a wallet-bound policy with the same id independent', async () => {
@@ -188,9 +197,14 @@ describe('WdkPolicies', () => {
       const ethAccount = await wdk.getAccount('ethereum', 0)
       const tonAccount = await wdk.getAccount('ton', 0)
 
-      await expect(ethAccount.sendTransaction({ to: RECIPIENT, value: 500n })).rejects.toThrow(PolicyViolationError)
+      const ethPromise = ethAccount.sendTransaction({ to: RECIPIENT, value: 500n })
+      await expect(ethPromise).rejects.toBeInstanceOf(PolicyViolationError)
+      await expect(ethPromise).rejects.toThrow(DENIED_SEND_MESSAGE)
+
       const tonResult = await tonAccount.sendTransaction({ to: RECIPIENT, value: 500n })
       expect(tonResult).toEqual({ hash: DUMMY_TX_HASH })
+      expect(sendTransactionMock).toHaveBeenCalledTimes(1)
+      expect(sendTransactionMock).toHaveBeenCalledWith({ to: RECIPIENT, value: 500n })
     })
 
     test('should replace in place when re-registering the same id for the same wallet binding', async () => {
@@ -209,8 +223,16 @@ describe('WdkPolicies', () => {
 
       const ethAccount = await wdk.getAccount('ethereum', 0)
       const tonAccount = await wdk.getAccount('ton', 0)
-      await expect(ethAccount.sendTransaction({ to: RECIPIENT, value: 500n })).rejects.toThrow(PolicyViolationError)
-      await expect(tonAccount.sendTransaction({ to: RECIPIENT, value: 500n })).rejects.toThrow(PolicyViolationError)
+
+      const ethPromise = ethAccount.sendTransaction({ to: RECIPIENT, value: 500n })
+      await expect(ethPromise).rejects.toBeInstanceOf(PolicyViolationError)
+      await expect(ethPromise).rejects.toThrow(DENIED_SEND_MESSAGE)
+
+      const tonPromise = tonAccount.sendTransaction({ to: RECIPIENT, value: 500n })
+      await expect(tonPromise).rejects.toBeInstanceOf(PolicyViolationError)
+      await expect(tonPromise).rejects.toThrow(DENIED_SEND_MESSAGE)
+
+      expect(sendTransactionMock).not.toHaveBeenCalled()
     })
 
     test('should replace only the overlapping wallet when tightening a multi-wallet project policy', async () => {
@@ -232,7 +254,12 @@ describe('WdkPolicies', () => {
 
       const ethResult = await ethAccount.sendTransaction({ to: RECIPIENT, value: 500n })
       expect(ethResult).toEqual({ hash: DUMMY_TX_HASH })
-      await expect(tonAccount.sendTransaction({ to: RECIPIENT, value: 500n })).rejects.toThrow(PolicyViolationError)
+      expect(sendTransactionMock).toHaveBeenCalledTimes(1)
+      expect(sendTransactionMock).toHaveBeenCalledWith({ to: RECIPIENT, value: 500n })
+
+      const tonPromise = tonAccount.sendTransaction({ to: RECIPIENT, value: 500n })
+      await expect(tonPromise).rejects.toBeInstanceOf(PolicyViolationError)
+      await expect(tonPromise).rejects.toThrow(DENIED_SEND_MESSAGE)
     })
 
     test('should not leave duplicate bindings after disposing one wallet from a multi-wallet policy', async () => {
@@ -253,7 +280,10 @@ describe('WdkPolicies', () => {
       policies.register({ ...SMALL_SENDS, id: 'shared-id', wallet: 'ton' })
 
       const tonAccount = await wdk.getAccount('ton', 0)
-      await expect(tonAccount.sendTransaction({ to: RECIPIENT, value: 500n })).rejects.toThrow(PolicyViolationError)
+      const tonPromise = tonAccount.sendTransaction({ to: RECIPIENT, value: 500n })
+      await expect(tonPromise).rejects.toBeInstanceOf(PolicyViolationError)
+      await expect(tonPromise).rejects.toThrow(DENIED_SEND_MESSAGE)
+      expect(sendTransactionMock).not.toHaveBeenCalled()
     })
   })
 
